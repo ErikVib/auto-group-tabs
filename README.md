@@ -49,6 +49,9 @@ Install from [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/au
    - **Color**: Choose a color for the tab group
 3. Click "Add Rule"
 
+Rules are shown in priority order. Drag rules to reorder them; when
+patterns overlap, the first matching rule from top to bottom is applied.
+
 ### Pattern Examples
 - `*.github.com/*` - Matches all GitHub pages
 - `*reddit.com*` - Matches Reddit and any subdomain
@@ -59,7 +62,7 @@ Install from [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/au
 ## How It Works
 
 When you navigate to a new URL or update a tab:
-- The extension checks if the URL matches any of your configured patterns
+- The extension checks rules from top to bottom, and applies the first matching rule
 - If it matches, the tab is added to the corresponding group (creating the group if needed)
 - If it doesn't match any pattern and the tab is in a group, it's ungrouped
 

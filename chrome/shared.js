@@ -15,6 +15,7 @@ const colorMap = {
 const availableColors = ['blue', 'yellow', 'red', 'green', 'purple', 'orange', 'pink', 'cyan', 'grey'];
 
 let editingIndex = null;
+let draggedRuleIndex = null;
 
 function selectUnusedColor() {
   chrome.storage.local.get("groups").then(({ groups = [] }) => {
@@ -45,6 +46,32 @@ async function refreshList(listElementId) {
   for (let i = 0; i < groups.length; i++) {
     const g = groups[i];
     const li = document.createElement("li");
+    li.draggable = true;
+    li.style.cursor = "grab";
+    li.addEventListener("dragstart", event => {
+      draggedRuleIndex = i;
+      li.style.opacity = "0.5";
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", String(i));
+    });
+    li.addEventListener("dragend", () => {
+      li.style.opacity = "";
+      draggedRuleIndex = null;
+      list.querySelectorAll(".drag-over").forEach(item => item.classList.remove("drag-over"));
+    });
+    li.addEventListener("dragover", event => {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      list.querySelectorAll(".drag-over").forEach(item => item.classList.remove("drag-over"));
+      if (draggedRuleIndex !== i) li.classList.add("drag-over");
+    });
+    li.addEventListener("drop", event => {
+      event.preventDefault();
+      list.querySelectorAll(".drag-over").forEach(item => item.classList.remove("drag-over"));
+      const fromIndex = Number(event.dataTransfer.getData("text/plain"));
+      if (!Number.isInteger(fromIndex) || fromIndex === i) return;
+      reorderRule(fromIndex, i, listElementId);
+    });
     
     const colorIndicator = document.createElement("span");
     colorIndicator.className = "color-indicator";
@@ -80,7 +107,7 @@ async function refreshList(listElementId) {
     deleteBtn.textContent = "✕";
     deleteBtn.title = "Delete rule";
     deleteBtn.onclick = () => deleteRule(i, g.name, listElementId);
-    
+
     buttonContainer.appendChild(editBtn);
     buttonContainer.appendChild(deleteBtn);
     
@@ -117,6 +144,34 @@ async function deleteRule(index, name, listElementId) {
   const { groups = [] } = await chrome.storage.local.get("groups");
   groups.splice(index, 1);
   await chrome.storage.local.set({ groups });
+  refreshList(listElementId);
+}
+
+async function reorderRule(fromIndex, toIndex, listElementId) {
+  const { groups = [] } = await chrome.storage.local.get("groups");
+  if (
+    fromIndex < 0 || fromIndex >= groups.length ||
+    toIndex < 0 || toIndex >= groups.length ||
+    fromIndex === toIndex
+  ) return;
+
+  const [rule] = groups.splice(fromIndex, 1);
+  groups.splice(toIndex, 0, rule);
+  await chrome.storage.local.set({ groups });
+
+  if (editingIndex !== null) {
+    if (editingIndex === fromIndex) {
+      editingIndex = toIndex;
+    } else if (fromIndex < editingIndex && editingIndex <= toIndex) {
+      editingIndex--;
+    } else if (toIndex <= editingIndex && editingIndex < fromIndex) {
+      editingIndex++;
+    }
+  }
+
+  await chrome.runtime.sendMessage({
+    action: "applyRulesToAllTabs"
+  });
   refreshList(listElementId);
 }
 

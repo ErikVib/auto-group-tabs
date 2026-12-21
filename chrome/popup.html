@@ -35,6 +35,9 @@
       justify-content: space-between;
       align-items: center;
     }
+    #groupList li.drag-over {
+      box-shadow: inset 0 2px #007bff;
+    }
     .group-info {
       flex: 1;
       overflow: hidden;
@@ -172,6 +175,11 @@
       width: auto;
       cursor: pointer;
     }
+    .settings-help {
+      margin: 0 0 8px 0;
+      font-size: 11px;
+      color: #666;
+    }
     .settings-link {
       text-align: center;
       padding: 8px;
@@ -193,6 +201,7 @@
 <body>
   <div class="section">
     <h3>Group Rules</h3>
+    <p class="settings-help">Drag rules to reorder them. Top rule has priority when rules overlap.</p>
     <ul id="groupList"></ul>
   </div>
 
