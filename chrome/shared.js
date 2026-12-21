@@ -60,7 +60,7 @@ async function refreshList(listElementId) {
     
     const patternDiv = document.createElement("div");
     patternDiv.className = "group-pattern";
-    patternDiv.textContent = g.pattern;
+    patternDiv.textContent = getRulePatterns(g).join(' | ');
     
     infoDiv.appendChild(nameDiv);
     infoDiv.appendChild(patternDiv);
@@ -97,7 +97,7 @@ async function refreshList(listElementId) {
 function startEdit(index, rule) {
   editingIndex = index;
   document.getElementById("name").value = rule.name;
-  document.getElementById("pattern").value = rule.pattern;
+  setPatternFields(getRulePatterns(rule));
   document.getElementById("color").value = rule.color;
   document.getElementById("submitBtn").textContent = "Update Rule";
   document.getElementById("cancelBtn").style.display = "inline-block";
@@ -120,9 +120,71 @@ async function deleteRule(index, name, listElementId) {
   refreshList(listElementId);
 }
 
+function getRulePatterns(rule) {
+  if (Array.isArray(rule.patterns)) {
+    return rule.patterns.filter(pattern => typeof pattern === "string" && pattern.trim());
+  }
+  return rule.pattern ? [rule.pattern] : [];
+}
+
+function getPatternFields() {
+  return Array.from(document.querySelectorAll("#patternFields input"))
+    .map(input => input.value.trim())
+    .filter(Boolean);
+}
+
+function updatePatternRemoveButtons() {
+  const rows = document.querySelectorAll("#patternFields .pattern-row");
+  rows.forEach(row => {
+    row.querySelector(".pattern-remove-btn").disabled = rows.length === 1;
+  });
+}
+
+function addPatternField(value = "", shouldFocus = false) {
+  const fields = document.getElementById("patternFields");
+  if (!fields) return;
+
+  const row = document.createElement("div");
+  row.className = "pattern-row";
+
+  const input = document.createElement("input");
+  input.className = "pattern-input";
+  input.placeholder = "*.domain.com/*";
+  input.value = value;
+  input.required = true;
+
+  const removeButton = document.createElement("button");
+  removeButton.type = "button";
+  removeButton.className = "pattern-remove-btn";
+  removeButton.textContent = "−";
+  removeButton.title = "Remove pattern";
+  removeButton.addEventListener("click", () => {
+    if (fields.children.length > 1) {
+      row.remove();
+      updatePatternRemoveButtons();
+    }
+  });
+
+  row.appendChild(input);
+  row.appendChild(removeButton);
+  fields.appendChild(row);
+  updatePatternRemoveButtons();
+
+  if (shouldFocus) input.focus();
+}
+
+function setPatternFields(patterns) {
+  const fields = document.getElementById("patternFields");
+  if (!fields) return;
+
+  fields.innerHTML = "";
+  (patterns.length ? patterns : [""]).forEach(pattern => addPatternField(pattern));
+}
+
 function cancelEdit() {
   editingIndex = null;
   document.getElementById("groupForm").reset();
+  setPatternFields([""]);
   document.getElementById("submitBtn").textContent = "Add Rule";
   document.getElementById("cancelBtn").style.display = "none";
   
@@ -137,11 +199,11 @@ function cancelEdit() {
 async function handleFormSubmit(e, listElementId) {
   e.preventDefault();
   const name = document.getElementById("name").value.trim();
-  const pattern = document.getElementById("pattern").value.trim();
+  const patterns = getPatternFields();
   const color = document.getElementById("color").value;
 
-  if (!name || !pattern) {
-    alert("Please fill in both name and pattern");
+  if (!name || patterns.length === 0) {
+    alert("Please fill in both name and at least one pattern");
     return;
   }
 
@@ -150,9 +212,9 @@ async function handleFormSubmit(e, listElementId) {
   if (editingIndex !== null) {
     const oldRule = groups[editingIndex];
     const colorChanged = oldRule.color !== color;
-    const patternChanged = oldRule.pattern !== pattern;
+    const patternChanged = JSON.stringify(getRulePatterns(oldRule)) !== JSON.stringify(patterns);
     
-    groups[editingIndex] = { name, pattern, color };
+    groups[editingIndex] = { name, patterns, color };
     await chrome.storage.local.set({ groups });
     
     if (colorChanged) {
@@ -167,7 +229,7 @@ async function handleFormSubmit(e, listElementId) {
       await chrome.runtime.sendMessage({
         action: "ungroupMismatchedTabs",
         groupName: name,
-        newPattern: pattern
+        newPatterns: patterns
       });
       await chrome.runtime.sendMessage({
         action: "applyRulesToAllTabs"
@@ -180,7 +242,7 @@ async function handleFormSubmit(e, listElementId) {
       alert(`A rule named "${name}" already exists`);
       return;
     }
-    groups.push({ name, pattern, color });
+    groups.push({ name, patterns, color });
     await chrome.storage.local.set({ groups });
     
     await chrome.runtime.sendMessage({
@@ -189,6 +251,7 @@ async function handleFormSubmit(e, listElementId) {
   }
 
   e.target.reset();
+  setPatternFields([""]);
   document.getElementById("submitBtn").textContent = "Add Rule";
   document.getElementById("cancelBtn").style.display = "none";
   
@@ -199,3 +262,9 @@ async function handleFormSubmit(e, listElementId) {
   
   refreshList(listElementId);
 }
+
+document.getElementById("addPatternBtn")?.addEventListener("click", () => {
+  addPatternField("", true);
+});
+
+setPatternFields([""]);
