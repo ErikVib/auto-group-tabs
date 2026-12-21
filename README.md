@@ -45,7 +45,7 @@ Install from [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/au
 1. Click the extension icon in your toolbar
 2. Fill in the form:
    - **Group name**: A friendly name for the group (e.g., "Work", "Social Media")
-   - **Pattern**: URL pattern with wildcards (e.g., `*.github.com/*`, `*google.com*`)
+   - **URL patterns**: URL patterns with wildcards (e.g., `*.github.com/*`, `*google.com*`). Click **+ Add pattern** to add multiple patterns to the same group.
    - **Color**: Choose a color for the tab group
 3. Click "Add Rule"
 
@@ -54,6 +54,7 @@ Install from [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/au
 - `*reddit.com*` - Matches Reddit and any subdomain
 - `*youtube.com/watch*` - Matches YouTube video pages
 - `*.google.com/*` - Matches all Google services
+- Add multiple patterns to one group to match alternatives, such as `*homeServer01*` and `*homeServer02*`
 
 ## How It Works
 

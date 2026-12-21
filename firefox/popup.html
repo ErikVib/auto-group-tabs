@@ -126,6 +126,34 @@
     .button-row button {
       flex: 1;
     }
+    .pattern-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .pattern-row {
+      display: flex;
+      gap: 6px;
+    }
+    .pattern-row input {
+      flex: 1;
+      min-width: 0;
+    }
+    .pattern-remove-btn,
+    .add-pattern-btn {
+      width: auto;
+      cursor: pointer;
+    }
+    .pattern-remove-btn {
+      color: #dc3545;
+      background: white;
+      border-color: #dc3545;
+    }
+    .add-pattern-btn {
+      color: #007bff;
+      background: white;
+      border-color: #007bff;
+    }
     .color-indicator {
       width: 12px;
       height: 12px;
@@ -172,7 +200,8 @@
     <h3>Add New Rule</h3>
     <form id="groupForm">
       <input id="name" placeholder="Group name" required />
-      <input id="pattern" placeholder="*.domain.com/*" required />
+      <div id="patternFields" class="pattern-fields"></div>
+      <button type="button" id="addPatternBtn" class="add-pattern-btn">+ Add pattern</button>
       <select id="color">
         <option>blue</option>
         <option>yellow</option>

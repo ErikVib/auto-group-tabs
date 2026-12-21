@@ -121,6 +121,33 @@
       outline: none;
       border-color: #4CAF50;
     }
+    .pattern-fields {
+      display: grid;
+      gap: 8px;
+    }
+    .pattern-row {
+      display: flex;
+      gap: 8px;
+    }
+    .pattern-row input {
+      flex: 1;
+    }
+    .pattern-remove-btn,
+    .add-pattern-btn {
+      width: auto;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    .pattern-remove-btn {
+      color: #dc3545;
+      background: white;
+      border-color: #dc3545;
+    }
+    .add-pattern-btn {
+      color: #007bff;
+      background: white;
+      border-color: #007bff;
+    }
     button[type="submit"] {
       background: #4CAF50;
       color: white;
@@ -209,8 +236,9 @@
         <input id="name" placeholder="e.g., Work, Social Media" required />
       </div>
       <div>
-        <label for="pattern">URL Pattern</label>
-        <input id="pattern" placeholder="e.g., *.github.com/* or *reddit.com*" required />
+        <label>URL Patterns</label>
+        <div id="patternFields" class="pattern-fields"></div>
+        <button type="button" id="addPatternBtn" class="add-pattern-btn">+ Add pattern</button>
       </div>
       <div>
         <label for="color">Color</label>

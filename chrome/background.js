@@ -18,6 +18,13 @@ function wildcardMatch(url, pattern) {
   }
 }
 
+function ruleMatches(url, rule) {
+  const patterns = Array.isArray(rule.patterns)
+    ? rule.patterns
+    : (rule.pattern ? [rule.pattern] : []);
+  return patterns.some(pattern => wildcardMatch(url, pattern));
+}
+
 // Apply rules to all existing tabs
 async function applyRulesToAllTabs() {
   const { groups = [], groupMap = {}, groupUnmatched = true } = await chrome.storage.local.get(["groups", "groupMap", "groupUnmatched"]);
@@ -29,7 +36,7 @@ async function applyRulesToAllTabs() {
 
     let matched = false;
     for (const g of groups) {
-      if (wildcardMatch(tab.url, g.pattern)) {
+      if (ruleMatches(tab.url, g)) {
         matched = true;
         console.log(`Applying rule "${g.name}" to tab: ${tab.url}`);
 
@@ -160,7 +167,7 @@ async function updateGroupColor(groupName, newColor) {
 }
 
 // Ungroup tabs that no longer match a pattern
-async function ungroupMismatchedTabs(groupName, newPattern) {
+async function ungroupMismatchedTabs(groupName, newPatterns) {
   const { groupMap = {} } = await chrome.storage.local.get("groupMap");
   const groupId = groupMap[groupName];
 
@@ -171,7 +178,7 @@ async function ungroupMismatchedTabs(groupName, newPattern) {
     const tabsToUngroup = [];
 
     for (const tab of tabs) {
-      if (!tab.url || !wildcardMatch(tab.url, newPattern)) {
+      if (!tab.url || !newPatterns.some(pattern => wildcardMatch(tab.url, pattern))) {
         tabsToUngroup.push(tab.id);
       }
     }
@@ -196,7 +203,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse({ success: true });
     });
   } else if (message.action === "ungroupMismatchedTabs") {
-    ungroupMismatchedTabs(message.groupName, message.newPattern).then(() => {
+    ungroupMismatchedTabs(message.groupName, message.newPatterns).then(() => {
       sendResponse({ success: true });
     });
   }
@@ -210,8 +217,8 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   const { groups = [], groupMap = {}, groupUnmatched = true } = await chrome.storage.local.get(["groups", "groupMap", "groupUnmatched"]);
 
   for (const g of groups) {
-    if (wildcardMatch(changeInfo.url, g.pattern)) {
-      console.log(`Matched pattern "${g.pattern}" for group "${g.name}"`);
+    if (ruleMatches(changeInfo.url, g)) {
+      console.log(`Matched rule "${g.name}"`);
 
       try {
         let groupId = groupMap[g.name];
